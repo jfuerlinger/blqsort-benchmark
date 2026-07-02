@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+// algo_blqs.cpp - entry points for the ORIGINAL single-threaded blqsort,
+// vendored unmodified from https://github.com/chkas/blqsort (MIT).
+// Own TU because blqs.h and blqs_thr.h define the same symbols in namespace blqs.
+#include <atomic>
+#include <functional>
+
+#include "blqs.h"
+#include "iface.h"
+
+#define BENCH_DEFINE_ALGO(fn, CALL) \
+	void fn(double* f, double* l) { CALL(f, l, std::less<double>{}); } \
+	void fn(int32_t* f, int32_t* l) { CALL(f, l, std::less<int32_t>{}); } \
+	void fn(bench::Record* f, bench::Record* l) { CALL(f, l, std::less<bench::Record>{}); } \
+	uint64_t fn##_counted(double* f, double* l) { \
+		std::atomic<uint64_t> c{0}; \
+		CALL(f, l, (bench::CountingCompare<std::less<double>>{std::less<double>{}, &c})); \
+		return c.load(); } \
+	uint64_t fn##_counted(int32_t* f, int32_t* l) { \
+		std::atomic<uint64_t> c{0}; \
+		CALL(f, l, (bench::CountingCompare<std::less<int32_t>>{std::less<int32_t>{}, &c})); \
+		return c.load(); } \
+	uint64_t fn##_counted(bench::Record* f, bench::Record* l) { \
+		std::atomic<uint64_t> c{0}; \
+		CALL(f, l, (bench::CountingCompare<std::less<bench::Record>>{std::less<bench::Record>{}, &c})); \
+		return c.load(); }
+
+BENCH_DEFINE_ALGO(run_blqs, blqs::sort)

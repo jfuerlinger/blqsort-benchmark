@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quicksort-Benchmark · blqsort &amp; Varianten</title>
+<link rel="stylesheet" href="style.css">
+<script src="vendor/chart.umd.min.js"></script>
+<script src="data.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+	<h1>Quicksort-Benchmark: blqsort, blqs+ &amp; weitere Varianten</h1>
+	<p class="sub">Laufzeit, Durchsatz, Speicher und Vergleichsoperationen von 8 Sortier-Implementierungen -
+	Basis: <a href="https://github.com/chkas/blqsort" style="color:var(--accent)">chkas/blqsort</a> (branchless Quicksort, MIT).</p>
+	<div class="meta" id="meta"></div>
+</header>
+
+<div class="controls">
+	<div class="group">
+		<span class="lbl">Datentyp</span>
+		<div class="seg" id="type-seg"></div>
+	</div>
+	<div class="group">
+		<span class="lbl">Algorithmen</span>
+		<div class="algo-toggles" id="algo-toggles"></div>
+	</div>
+</div>
+
+<section class="card">
+	<div class="chart-head">
+		<div>
+			<h2>Speedup gegenüber std::sort</h2>
+			<p class="desc" id="speedup-desc"></p>
+		</div>
+		<div class="chart-actions"><button data-png="chart-speedup" data-name="speedup">PNG ↓</button></div>
+	</div>
+	<div class="chart-box"><canvas id="chart-speedup"></canvas></div>
+</section>
+
+<div class="grid2">
+	<section class="card">
+		<div class="chart-head">
+			<div>
+				<h2>Laufzeit nach Datenmenge</h2>
+				<p class="desc">Median-Laufzeit über n (zufällige Daten, log-log). Parallele Varianten zahlen bei kleinem n Thread-Startkosten und gewinnen erst bei großem n.</p>
+			</div>
+			<div class="chart-actions"><button data-png="chart-scaling" data-name="laufzeit-skalierung">PNG ↓</button></div>
+		</div>
+		<div class="chart-box"><canvas id="chart-scaling"></canvas></div>
+	</section>
+
+	<section class="card">
+		<div class="chart-head">
+			<div>
+				<h2>Durchsatz</h2>
+				<p class="desc">Sortierte Elemente pro Sekunde über n (zufällige Daten). Fallende Kurven zeigen Cache-Effekte: sobald die Daten L2/SLC sprengen, sinkt der Durchsatz.</p>
+			</div>
+			<div class="chart-actions"><button data-png="chart-throughput" data-name="durchsatz">PNG ↓</button></div>
+		</div>
+		<div class="chart-box"><canvas id="chart-throughput"></canvas></div>
+	</section>
+</div>
+
+<section class="card">
+	<div class="chart-head">
+		<div>
+			<h2>Datenmuster-Matrix</h2>
+			<p class="desc" id="heatmap-desc"></p>
+		</div>
+	</div>
+	<div class="heatmap" id="heatmap"></div>
+</section>
+
+<section class="card">
+	<div class="chart-head">
+		<div>
+			<h2>Laufzeit je Eingabeverteilung</h2>
+			<p class="desc">Gleiche Daten wie in der Matrix, als Balken (log-Skala). Hier sieht man z.&nbsp;B. die Descending-Erkennung von blqs+ und die Duplikat-Behandlung der 3-Wege-Varianten.</p>
+		</div>
+		<div class="chart-actions"><button data-png="chart-dist" data-name="verteilungen">PNG ↓</button></div>
+	</div>
+	<div class="chart-box tall"><canvas id="chart-dist"></canvas></div>
+</section>
+
+<section class="card" id="optimizations">
+	<div class="chart-head">
+		<div>
+			<h2>Was macht blqs+ anders?</h2>
+			<p class="desc"><b>blqs+</b> ist ein gekennzeichneter Fork des Originals - jede nicht
+			genannte Funktion ist unverändert übernommen. Vier gezielte Änderungen setzen dort an,
+			wo das Original Muster verschenkt. Die Badges rechts neben den Überschriften werden
+			live aus den Messdaten dieses Dashboards berechnet (double, n&nbsp;=&nbsp;1&nbsp;Mio).
+			Der Weg dorthin war messgetrieben: Die erste Fassung von Änderung&nbsp;3 nutzte eine
+			25-%-Schwelle und machte <i>wenige Werte</i> damit sogar <i>langsamer</i> (7,9 statt
+			3,5&nbsp;ms) - erst diese Benchmark-Umgebung hat die Regression sichtbar gemacht, die
+			75-%-Schwelle behebt sie.</p>
+		</div>
+	</div>
+	<div id="opt-cards"></div>
+</section>
+
+<div class="grid2">
+	<section class="card">
+		<div class="chart-head">
+			<div>
+				<h2>Speicher-Overhead</h2>
+				<p class="desc" id="memory-desc"></p>
+			</div>
+			<div class="chart-actions"><button data-png="chart-memory" data-name="speicher">PNG ↓</button></div>
+		</div>
+		<div class="chart-box"><canvas id="chart-memory"></canvas></div>
+	</section>
+
+	<section class="card">
+		<div class="chart-head">
+			<div>
+				<h2>Vergleichsoperationen</h2>
+				<p class="desc" id="cmp-desc"></p>
+			</div>
+			<div class="chart-actions"><button data-png="chart-cmp" data-name="vergleiche">PNG ↓</button></div>
+		</div>
+		<div class="chart-box"><canvas id="chart-cmp"></canvas></div>
+	</section>
+</div>
+
+<section class="card">
+	<div class="chart-head">
+		<div>
+			<h2>Parallel-Effizienz: Wall- vs. CPU-Zeit</h2>
+			<p class="desc">Bei Single-Thread-Algorithmen sind beide Balken gleich hoch. Multi-Thread-Varianten haben kürzere Wall-Zeit, verbrennen aber in Summe mehr CPU-Zeit - der Preis der Parallelisierung.</p>
+		</div>
+		<div class="chart-actions"><button data-png="chart-parallel" data-name="parallel-effizienz">PNG ↓</button></div>
+	</div>
+	<div class="chart-box"><canvas id="chart-parallel"></canvas></div>
+</section>
+
+<section class="card">
+	<div class="chart-head">
+		<div>
+			<h2>Alle Messwerte</h2>
+			<p class="desc">Klick auf eine Spaltenüberschrift sortiert. Jede Zeile ist eine eigene Prozess-Messung; die Korrektheit jeder Sortierung wurde gegen eine Referenz verifiziert.</p>
+		</div>
+		<div class="chart-actions"><button id="csv-btn">CSV ↓</button></div>
+	</div>
+	<div class="tablewrap" id="table"></div>
+</section>
+
+<footer>
+	Original-Algorithmus: <a href="https://github.com/chkas/blqsort">chkas/blqsort</a> (MIT, Christof Kaser) ·
+	PDQ-Strategie nach <a href="https://github.com/orlp/pdqsort">orlp/pdqsort</a> ·
+	Messmethodik: ein Prozess pro Konfiguration, Median mehrerer Läufe, Peak-RSS via getrusage, verifizierte Ausgaben.
+</footer>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

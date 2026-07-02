@@ -1,0 +1,6 @@
+native/build/
+*.o
+*.obj
+*.dSYM/
+.DS_Store
+node_modules/
